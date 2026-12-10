@@ -45,8 +45,15 @@ SAMPLE_EMAILS = (
 class FakeSMTP:
     """In-memory SMTP_SSL stand-in for testing campaign delivery."""
 
-    def __init__(self, *, fail_auth: bool = False, fail_recipient: str = "") -> None:
+    def __init__(
+        self,
+        *,
+        fail_auth: bool = False,
+        disconnect_on_auth: bool = False,
+        fail_recipient: str = "",
+    ) -> None:
         self.fail_auth = fail_auth
+        self.disconnect_on_auth = disconnect_on_auth
         self.fail_recipient = fail_recipient.lower()
         self.logged_in_as = None
         self.sent_messages = []
@@ -58,6 +65,8 @@ class FakeSMTP:
         return False
 
     def login(self, user: str, password: str) -> None:
+        if self.disconnect_on_auth:
+            raise smtplib.SMTPServerDisconnected("Connection unexpectedly closed")
         if self.fail_auth:
             raise smtplib.SMTPAuthenticationError(535, b"Invalid credentials")
         self.logged_in_as = (user, password)
@@ -225,6 +234,17 @@ class MailerTests(unittest.TestCase):
                     history_path=tmp_dir / "h2.json",
                     csv_path=tmp_dir / "l2.csv",
                     smtp_factory=lambda: FakeSMTP(fail_auth=True),
+                )
+
+            with self.assertRaises(smtplib.SMTPAuthenticationError):
+                send_campaign(
+                    recipients,
+                    config,
+                    delay_seconds=0,
+                    skip_already_sent=False,
+                    history_path=tmp_dir / "h3.json",
+                    csv_path=tmp_dir / "l3.csv",
+                    smtp_factory=lambda: FakeSMTP(disconnect_on_auth=True),
                 )
 
 

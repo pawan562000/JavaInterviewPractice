@@ -206,7 +206,14 @@ def send_campaign(
     clean_password = config.app_password.replace(" ", "").strip()
 
     with factory() as smtp:
-        smtp.login(config.sender_email.strip(), clean_password)
+        try:
+            smtp.login(config.sender_email.strip(), clean_password)
+        except smtplib.SMTPServerDisconnected as exc:
+            # Gmail drops the socket on the follow-up AUTH attempt right after a 535 rejection.
+            raise smtplib.SMTPAuthenticationError(
+                535,
+                b"Gmail rejected login and closed the connection. Use a 16-letter Gmail App Password.",
+            ) from exc
         for idx, rec in enumerate(pending):
             body = render_body(config.body_template, rec.name)
             try:

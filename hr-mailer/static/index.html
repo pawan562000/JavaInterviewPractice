@@ -242,7 +242,8 @@
             Gmail App Password (16 characters)
             <span id="savedPwBadge" class="badge badge-ok" style="display:none; margin-left:6px;">Saved locally</span>
           </label>
-          <input type="password" id="appPassword" placeholder="xxxx xxxx xxxx xxxx (leave blank if saved)" />
+          <input type="password" id="appPassword" placeholder="16-letter App Password (e.g. abcd efgh ijkl mnop)" />
+          <div id="pwHint" class="small" style="color: #fbbf24; margin-top: 6px; display:none;"></div>
 
           <label class="inline-check">
             <input type="checkbox" id="saveCredsCheck" checked />
@@ -305,6 +306,7 @@
       attachResumeCheck: document.getElementById("attachResumeCheck"),
       senderEmail: document.getElementById("senderEmail"),
       appPassword: document.getElementById("appPassword"),
+      pwHint: document.getElementById("pwHint"),
       savedPwBadge: document.getElementById("savedPwBadge"),
       saveCredsCheck: document.getElementById("saveCredsCheck"),
       skipSentCheck: document.getElementById("skipSentCheck"),
@@ -443,6 +445,19 @@
     els.subjectInput.addEventListener("input", renderPreview);
     els.bodyInput.addEventListener("input", renderPreview);
     els.attachResumeCheck.addEventListener("change", renderPreview);
+    els.appPassword.addEventListener("input", () => {
+      const cleaned = els.appPassword.value.replaceAll(" ", "").trim();
+      if (!cleaned) {
+        els.pwHint.style.display = "none";
+        return;
+      }
+      if (!/^[a-zA-Z]{16}$/.test(cleaned)) {
+        els.pwHint.textContent = "Note: Google App Passwords are always 16 letters (a–z) with no numbers or symbols — regular Google passwords won't work.";
+        els.pwHint.style.display = "block";
+      } else {
+        els.pwHint.style.display = "none";
+      }
+    });
 
     els.resumeFile.addEventListener("change", () => {
       const file = els.resumeFile.files[0];

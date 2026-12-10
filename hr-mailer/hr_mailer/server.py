@@ -245,9 +245,6 @@ class HRMailerHandler(BaseHTTPRequestHandler):
         skip_already_sent = bool(body.get("skip_already_sent", True))
         attach_resume = bool(body.get("attach_resume", True))
 
-        if body.get("save_credentials") and sender_email and app_password:
-            write_env_file(sender_email, app_password, self.env_path)
-
         # Persist any manual salutation edits so future runs remember them automatically.
         overrides = load_name_overrides(self.overrides_path)
         overrides_changed = False
@@ -321,8 +318,9 @@ class HRMailerHandler(BaseHTTPRequestHandler):
             self._send_json(
                 {
                     "error": (
-                        "Gmail login failed. Make sure 2-Step Verification is on and "
-                        "you entered a 16-character Gmail App Password (not your regular password)."
+                        "Gmail rejected the login. Regular Google passwords do not work — "
+                        "create a 16-letter App Password at myaccount.google.com/apppasswords "
+                        "(letters only, no numbers or symbols) and paste it into Box 3."
                     )
                 },
                 HTTPStatus.UNAUTHORIZED,
@@ -331,6 +329,9 @@ class HRMailerHandler(BaseHTTPRequestHandler):
         except Exception as exc:
             self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return
+
+        if not dry_run and body.get("save_credentials") and sender_email and app_password:
+            write_env_file(sender_email, app_password, self.env_path)
 
         summary = {
             "sent": sum(1 for r in results if r.status == "SENT"),
