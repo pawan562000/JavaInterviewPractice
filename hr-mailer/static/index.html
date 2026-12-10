@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR Mailer — Personalized Recruiter Outreach</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 2px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 18px;
+    }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    textarea, input[type="text"], input[type="email"], input[type="password"] {
+      width: 100%;
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+    textarea:focus, input:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #082f49; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-secondary:hover:not(:disabled) { background: #475569; }
+    .btn-success { background: var(--ok); color: #052e16; }
+    .btn-danger { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      margin-top: 10px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .table-wrap { max-height: 360px; overflow-y: auto; }
+    .name-input {
+      width: 140px !important;
+      padding: 5px 8px !important;
+      font-size: 0.85rem !important;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-ok { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+    .badge-warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .badge-err { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+    .badge-info { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+    .preview-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      white-space: pre-wrap;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      min-height: 180px;
+    }
+    .status-banner {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      display: none;
+      font-size: 0.92rem;
+    }
+    .status-banner.show { display: block; }
+    .status-banner.ok { background: rgba(34, 197, 94, 0.15); border: 1px solid var(--ok); }
+    .status-banner.err { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--err); }
+    .status-banner.info { background: rgba(56, 189, 248, 0.15); border: 1px solid var(--accent); }
+    .inline-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    details {
+      margin-top: 10px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+    .small { font-size: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>HR Mailer</h1>
+        <div class="subtitle">Paste email IDs only — automatically extracts names for <code>Hi &lt;Name&gt;,</code> and sends individual emails with your resume.</div>
+      </div>
+      <div class="small" id="historyStats">Sent history: 0</div>
+    </header>
+
+    <div id="statusBanner" class="status-banner"></div>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>
+            <span>1. Paste HR Email IDs</span>
+            <span class="badge badge-info" id="countBadge">0 recruiters</span>
+          </h2>
+          <label for="emailsInput">Comma, newline, or space separated (e.g. <code>suprita.r@company.com, hire@company.com</code>)</label>
+          <textarea id="emailsInput" rows="5" placeholder="recruiter.name@company.com, mohit@company.com, hire@company.com"></textarea>
+          <div id="invalidWarning" class="small" style="color: #fbbf24; margin-top: 6px;"></div>
+
+          <div class="table-wrap" id="tableWrap" style="display:none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Salutation Name (editable)</th>
+                  <th>Email</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recipientsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>2. Subject, Message &amp; Resume</h2>
+          <label for="subjectInput">Subject</label>
+          <input type="text" id="subjectInput" />
+
+          <label for="bodyInput" style="margin-top:12px;">Body (use <code>{name}</code> for recruiter's name)</label>
+          <textarea id="bodyInput" rows="11"></textarea>
+
+          <div style="margin-top:12px;">
+            <label for="resumeFile">Resume PDF (<span id="resumeBadge">checking...</span>)</label>
+            <input type="file" id="resumeFile" accept="application/pdf,.pdf" />
+            <label class="inline-check">
+              <input type="checkbox" id="attachResumeCheck" checked />
+              Attach resume PDF to every email
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>3. Gmail Sender Setup</h2>
+          <label for="senderEmail">Your Gmail Address</label>
+          <input type="email" id="senderEmail" />
+
+          <label for="appPassword" style="margin-top:12px;">
+            Gmail App Password (16 characters)
+            <span id="savedPwBadge" class="badge badge-ok" style="display:none; margin-left:6px;">Saved locally</span>
+          </label>
+          <input type="password" id="appPassword" placeholder="xxxx xxxx xxxx xxxx (leave blank if saved)" />
+
+          <label class="inline-check">
+            <input type="checkbox" id="saveCredsCheck" checked />
+            Save Gmail address &amp; App Password locally in <code>.env</code>
+          </label>
+          <label class="inline-check">
+            <input type="checkbox" id="skipSentCheck" checked />
+            Skip emails already marked SENT in history
+          </label>
+
+          <details>
+            <summary>How to create a Gmail App Password (1-time, 60 sec)</summary>
+            <ol style="padding-left: 18px; margin: 8px 0 0;">
+              <li>Go to <b>myaccount.google.com/security</b> and ensure <b>2-Step Verification</b> is ON.</li>
+              <li>Open <b>myaccount.google.com/apppasswords</b> (or search "App passwords" in Google Account).</li>
+              <li>Create one named <b>HR Mailer</b> and paste the 16-letter code above.</li>
+            </ol>
+          </details>
+        </div>
+
+        <div class="card">
+          <h2>4. Live Email Preview</h2>
+          <div class="small" style="margin-bottom:8px;">Click any row on the left to preview that HR's exact email.</div>
+          <div class="preview-box" id="previewBox">Paste emails on the left to preview...</div>
+
+          <div class="btn-row">
+            <button class="btn-secondary" id="dryRunBtn">Dry Run (No Send)</button>
+            <button class="btn-secondary" id="testSelfBtn">Send Test to Myself</button>
+            <button class="btn-success" id="sendAllBtn">Send Individual Emails</button>
+            <button class="btn-secondary" id="downloadCsvBtn">Export CSV</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn-danger" id="clearHistoryBtn">Reset Sent History</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      recipients: [],
+      selectedIndex: 0,
+      uploadedAttachment: null,
+      defaultResumeName: null,
+    };
+
+    const els = {
+      emailsInput: document.getElementById("emailsInput"),
+      invalidWarning: document.getElementById("invalidWarning"),
+      countBadge: document.getElementById("countBadge"),
+      tableWrap: document.getElementById("tableWrap"),
+      recipientsBody: document.getElementById("recipientsBody"),
+      subjectInput: document.getElementById("subjectInput"),
+      bodyInput: document.getElementById("bodyInput"),
+      resumeFile: document.getElementById("resumeFile"),
+      resumeBadge: document.getElementById("resumeBadge"),
+      attachResumeCheck: document.getElementById("attachResumeCheck"),
+      senderEmail: document.getElementById("senderEmail"),
+      appPassword: document.getElementById("appPassword"),
+      savedPwBadge: document.getElementById("savedPwBadge"),
+      saveCredsCheck: document.getElementById("saveCredsCheck"),
+      skipSentCheck: document.getElementById("skipSentCheck"),
+      previewBox: document.getElementById("previewBox"),
+      statusBanner: document.getElementById("statusBanner"),
+      historyStats: document.getElementById("historyStats"),
+      dryRunBtn: document.getElementById("dryRunBtn"),
+      testSelfBtn: document.getElementById("testSelfBtn"),
+      sendAllBtn: document.getElementById("sendAllBtn"),
+      downloadCsvBtn: document.getElementById("downloadCsvBtn"),
+      clearHistoryBtn: document.getElementById("clearHistoryBtn"),
+    };
+
+    function showBanner(msg, type = "info") {
+      els.statusBanner.textContent = msg;
+      els.statusBanner.className = `status-banner show ${type}`;
+    }
+
+    async function api(path, payload = null) {
+      const opts = payload === null
+        ? { method: "GET" }
+        : {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          };
+      const res = await fetch(path, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function renderPreview() {
+      const target = state.recipients[state.selectedIndex] || { name: "Hiring Team", email: "hr@company.com" };
+      const subject = els.subjectInput.value;
+      const body = els.bodyInput.value
+        .replaceAll("{{name}}", target.name || "Hiring Team")
+        .replaceAll("{name}", target.name || "Hiring Team")
+        .replaceAll("@Name", target.name || "Hiring Team");
+      const resumeInfo = els.attachResumeCheck.checked
+        ? (state.uploadedAttachment ? state.uploadedAttachment.filename : (state.defaultResumeName || "None selected"))
+        : "No attachment";
+      els.previewBox.textContent = `To: ${target.email}\nSubject: ${subject}\nAttachment: ${resumeInfo}\n\n${body}`;
+    }
+
+    function renderTable() {
+      els.countBadge.textContent = `${state.recipients.length} recruiter${state.recipients.length === 1 ? "" : "s"}`;
+      if (!state.recipients.length) {
+        els.tableWrap.style.display = "none";
+        renderPreview();
+        return;
+      }
+      els.tableWrap.style.display = "block";
+      els.recipientsBody.innerHTML = "";
+      state.recipients.forEach((rec, idx) => {
+        const tr = document.createElement("tr");
+        tr.style.cursor = "pointer";
+        if (idx === state.selectedIndex) tr.style.background = "rgba(56, 189, 248, 0.08)";
+
+        const statusBadge = rec.sendStatus
+          ? `<span class="badge ${rec.sendStatus === "SENT" ? "badge-ok" : rec.sendStatus === "FAILED" ? "badge-err" : "badge-warn"}">${rec.sendStatus}</span>`
+          : rec.already_sent
+            ? `<span class="badge badge-warn">Already Sent</span>`
+            : `<span class="badge badge-info">Ready</span>`;
+
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td><input class="name-input" type="text" value="${escapeHtml(rec.name)}" data-idx="${idx}" /></td>
+          <td>${escapeHtml(rec.email)}</td>
+          <td title="${escapeHtml(rec.sendDetail || rec.sent_at || "")}">${statusBadge}</td>
+        `;
+
+        tr.addEventListener("click", (e) => {
+          state.selectedIndex = idx;
+          if (e.target.tagName !== "INPUT") renderTable();
+          else renderPreview();
+        });
+
+        const nameInput = tr.querySelector("input");
+        nameInput.addEventListener("input", (e) => {
+          state.recipients[idx].name = e.target.value;
+          state.selectedIndex = idx;
+          renderPreview();
+        });
+
+        els.recipientsBody.appendChild(tr);
+      });
+      renderPreview();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    let parseTimer = null;
+    async function parseEmailsNow() {
+      try {
+        const data = await api("/api/parse", { emails_text: els.emailsInput.value });
+        state.recipients = data.recipients;
+        state.selectedIndex = 0;
+        els.invalidWarning.textContent = data.invalid_tokens.length
+          ? `Ignored invalid entries: ${data.invalid_tokens.join(", ")}`
+          : "";
+        renderTable();
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
+    }
+
+    els.emailsInput.addEventListener("input", () => {
+      clearTimeout(parseTimer);
+      parseTimer = setTimeout(parseEmailsNow, 180);
+    });
+    els.subjectInput.addEventListener("input", renderPreview);
+    els.bodyInput.addEventListener("input", renderPreview);
+    els.attachResumeCheck.addEventListener("change", renderPreview);
+
+    els.resumeFile.addEventListener("change", () => {
+      const file = els.resumeFile.files[0];
+      if (!file) {
+        state.uploadedAttachment = null;
+        renderPreview();
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || "");
+        const b64 = result.includes(",") ? result.split(",", 2)[1] : result;
+        state.uploadedAttachment = { filename: file.name, base64: b64 };
+        els.resumeBadge.textContent = `Custom: ${file.name}`;
+        renderPreview();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function setBusy(busy) {
+      els.dryRunBtn.disabled = busy;
+      els.testSelfBtn.disabled = busy;
+      els.sendAllBtn.disabled = busy;
+    }
+
+    async function runSend({ dryRun = false, testOnly = false }) {
+      if (!state.recipients.length) {
+        showBanner("Paste at least one HR email ID first.", "err");
+        return;
+      }
+      if (!dryRun && !testOnly) {
+        const ok = confirm(`Send individual personalized emails to ${state.recipients.length} recipient(s)?`);
+        if (!ok) return;
+      }
+      setBusy(true);
+      showBanner(dryRun ? "Running dry-run preview..." : testOnly ? "Sending test email to yourself..." : "Sending personalized emails one by one...", "info");
+      try {
+        const data = await api("/api/send", {
+          recipients: state.recipients.map(r => ({ email: r.email, name: r.name })),
+          sender_email: els.senderEmail.value,
+          app_password: els.appPassword.value,
+          save_credentials: els.saveCredsCheck.checked,
+          skip_already_sent: els.skipSentCheck.checked,
+          subject: els.subjectInput.value,
+          body_template: els.bodyInput.value,
+          attach_resume: els.attachResumeCheck.checked,
+          attachment: state.uploadedAttachment,
+          dry_run: dryRun,
+          test_only: testOnly,
+        });
+
+        const byEmail = new Map(data.results.map(r => [r.email.toLowerCase(), r]));
+        if (!testOnly) {
+          state.recipients.forEach(rec => {
+            const res = byEmail.get(rec.email.toLowerCase());
+            if (res) {
+              rec.sendStatus = res.status;
+              rec.sendDetail = res.detail;
+              if (res.status === "SENT") rec.already_sent = true;
+            }
+          });
+        }
+        renderTable();
+
+        const s = data.summary;
+        if (testOnly) {
+          showBanner(`Test email sent to ${els.senderEmail.value}! Check your inbox.`, "ok");
+        } else if (dryRun) {
+          showBanner(`Dry Run complete: ${s.dry_run} ready to send, ${s.skipped} skipped (already sent).`, "info");
+        } else {
+          showBanner(`Finished: ${s.sent} sent, ${s.skipped} skipped, ${s.failed} failed.`, s.failed ? "err" : "ok");
+        }
+        const defs = await api("/api/defaults");
+        els.historyStats.textContent = `Sent history: ${defs.sent_count}`;
+        if (defs.has_saved_password) els.savedPwBadge.style.display = "inline-block";
+      } catch (err) {
+        showBanner(err.message, "err");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    els.dryRunBtn.addEventListener("click", () => runSend({ dryRun: true }));
+    els.testSelfBtn.addEventListener("click", () => runSend({ testOnly: true }));
+    els.sendAllBtn.addEventListener("click", () => runSend({}));
+
+    els.downloadCsvBtn.addEventListener("click", () => {
+      if (!state.recipients.length) {
+        showBanner("Nothing to export — paste email IDs first.", "err");
+        return;
+      }
+      const lines = ["Name,Email,Status", ...state.recipients.map(r => `"${r.name.replaceAll('"', '""')}","${r.email}",`)];
+      const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "recruiters.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    els.clearHistoryBtn.addEventListener("click", async () => {
+      if (!confirm("Clear local sent-email history so previously emailed HRs can be mailed again?")) return;
+      await api("/api/clear-history", {});
+      els.historyStats.textContent = "Sent history: 0";
+      await parseEmailsNow();
+      showBanner("Sent history cleared.", "info");
+    });
+
+    (async function init() {
+      const defs = await api("/api/defaults");
+      els.senderEmail.value = defs.sender_email;
+      els.subjectInput.value = defs.subject;
+      els.bodyInput.value = defs.body_template;
+      state.defaultResumeName = defs.default_resume_name;
+      els.resumeBadge.textContent = defs.default_resume_name ? `Default: ${defs.default_resume_name}` : "No default PDF found";
+      els.historyStats.textContent = `Sent history: ${defs.sent_count}`;
+      if (defs.has_saved_password) els.savedPwBadge.style.display = "inline-block";
+      renderPreview();
+    })();
+  </script>
+</body>
+</html>

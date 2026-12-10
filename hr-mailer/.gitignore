@@ -1,0 +1,7 @@
+.env
+data/
+__pycache__/
+*.pyc
+*.pdf
+sample_emails.txt
+.DS_Store
