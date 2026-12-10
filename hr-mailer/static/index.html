@@ -189,7 +189,10 @@
         <div class="card">
           <h2>
             <span>1. Paste HR Email IDs</span>
-            <span class="badge badge-info" id="countBadge">0 recruiters</span>
+            <span style="display:flex; gap:8px; align-items:center;">
+              <button class="btn-secondary" id="loadSampleBtn" style="display:none; padding:4px 10px; font-size:0.78rem;">Load Saved Emails</button>
+              <span class="badge badge-info" id="countBadge">0 recruiters</span>
+            </span>
           </h2>
           <label for="emailsInput">Comma, newline, or space separated (e.g. <code>suprita.r@company.com, hire@company.com</code>)</label>
           <textarea id="emailsInput" rows="5" placeholder="recruiter.name@company.com, mohit@company.com, hire@company.com"></textarea>
@@ -285,10 +288,12 @@
       selectedIndex: 0,
       uploadedAttachment: null,
       defaultResumeName: null,
+      lastParsedText: "",
     };
 
     const els = {
       emailsInput: document.getElementById("emailsInput"),
+      loadSampleBtn: document.getElementById("loadSampleBtn"),
       invalidWarning: document.getElementById("invalidWarning"),
       countBadge: document.getElementById("countBadge"),
       tableWrap: document.getElementById("tableWrap"),
@@ -401,7 +406,9 @@
     let parseTimer = null;
     async function parseEmailsNow() {
       try {
-        const data = await api("/api/parse", { emails_text: els.emailsInput.value });
+        const raw = els.emailsInput.value;
+        const data = await api("/api/parse", { emails_text: raw });
+        state.lastParsedText = raw;
         state.recipients = data.recipients;
         state.selectedIndex = 0;
         els.invalidWarning.textContent = data.invalid_tokens.length
@@ -416,6 +423,22 @@
     els.emailsInput.addEventListener("input", () => {
       clearTimeout(parseTimer);
       parseTimer = setTimeout(parseEmailsNow, 180);
+    });
+    els.emailsInput.addEventListener("paste", () => {
+      clearTimeout(parseTimer);
+      parseTimer = setTimeout(parseEmailsNow, 50);
+    });
+    els.loadSampleBtn.addEventListener("click", async () => {
+      try {
+        const data = await api("/api/sample-emails");
+        if (data.emails_text) {
+          els.emailsInput.value = data.emails_text.trim();
+          await parseEmailsNow();
+          showBanner(`Loaded ${state.recipients.length} recruiters.`, "info");
+        }
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
     });
     els.subjectInput.addEventListener("input", renderPreview);
     els.bodyInput.addEventListener("input", renderPreview);
@@ -446,8 +469,12 @@
     }
 
     async function runSend({ dryRun = false, testOnly = false }) {
-      if (!state.recipients.length) {
-        showBanner("Paste at least one HR email ID first.", "err");
+      if (els.emailsInput.value !== state.lastParsedText) {
+        clearTimeout(parseTimer);
+        await parseEmailsNow();
+      }
+      if (!testOnly && !state.recipients.length) {
+        showBanner("Paste at least one HR email ID in Box 1 first.", "err");
         return;
       }
       if (!dryRun && !testOnly) {
@@ -537,6 +564,7 @@
       state.defaultResumeName = defs.default_resume_name;
       els.resumeBadge.textContent = defs.default_resume_name ? `Default: ${defs.default_resume_name}` : "No default PDF found";
       els.historyStats.textContent = `Sent history: ${defs.sent_count}`;
+      if (defs.has_sample_emails) els.loadSampleBtn.style.display = "inline-block";
       if (defs.has_saved_password) els.savedPwBadge.style.display = "inline-block";
       renderPreview();
     })();

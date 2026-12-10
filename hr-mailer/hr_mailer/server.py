@@ -141,6 +141,7 @@ class HRMailerHandler(BaseHTTPRequestHandler):
                 else resolve_default_resume_path(PROJECT_ROOT, env_values)
             )
             resume_name = resolved_resume.name if resolved_resume else None
+            sample_file = PROJECT_ROOT / "sample_emails.txt"
             self._send_json(
                 {
                     "sender_email": sender,
@@ -148,9 +149,16 @@ class HRMailerHandler(BaseHTTPRequestHandler):
                     "subject": env_values.get("DEFAULT_SUBJECT", "").strip() or DEFAULT_SUBJECT,
                     "body_template": build_default_body(env_values),
                     "default_resume_name": resume_name,
+                    "has_sample_emails": sample_file.exists(),
                     "sent_count": len(history),
                 }
             )
+            return
+
+        if self.path == "/api/sample-emails":
+            sample_file = PROJECT_ROOT / "sample_emails.txt"
+            text = sample_file.read_text(encoding="utf-8") if sample_file.exists() else ""
+            self._send_json({"emails_text": text})
             return
 
         self._send_json({"error": "Not found"}, HTTPStatus.NOT_FOUND)
@@ -207,8 +215,9 @@ class HRMailerHandler(BaseHTTPRequestHandler):
         )
 
     def _handle_send(self, body: Dict[str, Any]) -> None:
+        test_only = bool(body.get("test_only", False))
         raw_recipients = body.get("recipients") or []
-        if not isinstance(raw_recipients, list) or not raw_recipients:
+        if not isinstance(raw_recipients, list) or (not raw_recipients and not test_only):
             self._send_json(
                 {"error": "Please add at least one valid HR email address."},
                 HTTPStatus.BAD_REQUEST,
@@ -224,7 +233,7 @@ class HRMailerHandler(BaseHTTPRequestHandler):
             if email:
                 recipients.append(Recipient(email=email, name=name, is_generic=False))
 
-        if not recipients:
+        if not recipients and not test_only:
             self._send_json(
                 {"error": "No valid recipients provided."},
                 HTTPStatus.BAD_REQUEST,
@@ -233,7 +242,6 @@ class HRMailerHandler(BaseHTTPRequestHandler):
 
         sender_email, app_password = _resolve_credentials(body, self.env_path)
         dry_run = bool(body.get("dry_run", False))
-        test_only = bool(body.get("test_only", False))
         skip_already_sent = bool(body.get("skip_already_sent", True))
         attach_resume = bool(body.get("attach_resume", True))
 
@@ -283,7 +291,7 @@ class HRMailerHandler(BaseHTTPRequestHandler):
                 return
 
         if test_only:
-            sample_name = recipients[0].name
+            sample_name = recipients[0].name if recipients else "Hiring Team"
             recipients = [Recipient(email=sender_email, name=sample_name, is_generic=False)]
             skip_already_sent = False
 

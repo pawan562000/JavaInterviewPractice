@@ -332,6 +332,25 @@ class ServerTests(unittest.TestCase):
             self.assertEqual(reparsed["recipients"][0]["name"], "Harika")
             self.assertTrue(reparsed["recipients"][0]["already_sent"])
 
+            # Send Test to Myself works even with empty recipients list
+            test_payload = {
+                "recipients": [],
+                "sender_email": "sender@example.com",
+                "app_password": "xxxx yyyy zzzz wwww",
+                "test_only": True,
+                "subject": DEFAULT_SUBJECT,
+                "body_template": DEFAULT_BODY_TEMPLATE,
+            }
+            status, body = _dispatch_http("POST", "/api/send", test_payload, **handler_opts)
+            self.assertEqual(status, 200)
+            test_data = json.loads(body.decode("utf-8"))
+            self.assertEqual(test_data["summary"]["sent"], 1)
+            self.assertEqual(fake_smtp.sent_messages[-1]["To"], "sender@example.com")
+
+            status, body = _dispatch_http("GET", "/api/sample-emails", **handler_opts)
+            self.assertEqual(status, 200)
+            self.assertIn("emails_text", json.loads(body.decode("utf-8")))
+
 
 if __name__ == "__main__":
     unittest.main()
