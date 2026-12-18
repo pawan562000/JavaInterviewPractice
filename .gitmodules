@@ -1,0 +1,6 @@
+[submodule "Springboot-interview-project"]
+	path = Springboot-interview-project
+	url = https://github.com/rajeshkawali/Springboot-interview-project.git
+[submodule "spring-interview-guide"]
+	path = spring-interview-guide
+	url = https://github.com/in28minutes/spring-interview-guide.git
