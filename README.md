@@ -1,33 +1,9 @@
-# Java Interview Practice
+# Java Interview Practice & Personal Projects
 
-Core Java, OOP, DSA, Collections, Multithreading, and Java 8 Stream API practice programs organized by topic.
+Collection of standalone projects organized into separate folders:
 
-## Project Structure
-
-```text
-src/main/java/com/practice/
-├── arrays/          # Array & number problems (Armstrong, majority element, missing element, subarray sum, etc.)
-├── collections/     # hashCode/equals contract & Comparator sorting
-├── designpatterns/  # Singleton pattern demo
-├── dsa/             # TwoSum variants, LongestSubString, CustomArrayStack, SortName
-├── exceptions/      # throw vs throws exception handling
-├── multithreading/  # Thread, Runnable, synchronized methods & locks
-├── oop/             # Abstract classes, interfaces, constructor chaining, overloading & overriding
-├── recursion/       # Recursive string/array reversal & recursion basics
-├── streams/         # Java 8 Streams, lambdas, functional interfaces
-└── strings/         # Anagram, palindrome, pangram, rotation, frequency & compression
-```
-
-## Build & Run
-
-Compile the project with Maven:
-
-```bash
-mvn clean compile
-```
-
-Run any class from the project root (for example):
-
-```bash
-java -cp target/classes com.practice.streams.StreamApi
-```
+- `java-interview-practice/` — Core Java, OOP, DSA, Collections, Multithreading, Recursion, Exceptions, Design Patterns, and Java 8 Stream API Maven project (`com.practice`).
+- `javaPractice/` — Standalone Java Maven practice project (`com.javaPractice`).
+- `hr-mailer/` — Python web UI and CLI for individualized recruiter outreach emails.
+- `Springboot-interview-project/` — Spring Boot interview project (Git submodule).
+- `spring-interview-guide/` — Spring interview guide and examples (Git submodule).
