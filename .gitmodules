@@ -4,3 +4,4 @@
 [submodule "spring-interview-guide"]
 	path = spring-interview-guide
 	url = https://github.com/in28minutes/spring-interview-guide.git
+	ignore = untracked
